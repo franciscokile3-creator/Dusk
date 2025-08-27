@@ -1,0 +1,66 @@
+--// Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+--// Settings
+local AIMBOT_ENABLED = false
+local ANIM_ID = "77894750279891"
+
+--// GUI Toggle (Top Left)
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AimbotToggle"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = PlayerGui
+
+local toggle = Instance.new("TextButton")
+toggle.Size = UDim2.new(0, 100, 0, 40)
+toggle.Position = UDim2.new(0, 10, 0, 10)
+toggle.Text = "Aimbot OFF"
+toggle.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+toggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggle.Parent = screenGui
+
+toggle.MouseButton1Click:Connect(function()
+    AIMBOT_ENABLED = not AIMBOT_ENABLED
+    if AIMBOT_ENABLED then
+        toggle.Text = "Aimbot ON"
+        toggle.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+    else
+        toggle.Text = "Aimbot OFF"
+        toggle.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+    end
+end)
+
+--// Find nearest survivor
+local function getNearestSurvivor()
+    local nearest, dist = nil, math.huge
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+            local mag = (plr.Character.HumanoidRootPart.Position - LocalPlayer.Character.HumanoidRootPart.Position).Magnitude
+            if mag < dist then
+                nearest = plr
+                dist = mag
+            end
+        end
+    end
+    return nearest
+end
+
+--// Detect animation + aimbot loop
+RunService.RenderStepped:Connect(function()
+    if AIMBOT_ENABLED and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        local humanoid = LocalPlayer.Character.Humanoid
+        for _, track in pairs(humanoid:GetPlayingAnimationTracks()) do
+            if string.find(track.Animation.AnimationId, ANIM_ID) then
+                local target = getNearestSurvivor()
+                if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+                    Camera.CFrame = CFrame.new(Camera.CFrame.Position, target.Character.HumanoidRootPart.Position)
+                end
+            end
+        end
+    end
+end)
